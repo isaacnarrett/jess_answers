@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>💖 a vewy impowtant question</title>
+<link rel="preload" as="image" href="background.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --plum: #4a2545;
+    --pink: #ff4f9a;
+    --coral: #ff8a65;
+    --lav: #8f6bff;
+    --sky: #4fb3ff;
+    --mint: #3ccfae;
+    --gold: #ffc93c;
+    --card: rgba(255, 255, 255, 0.82);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Fredoka", system-ui, sans-serif;
+    color: var(--plum);
+    background: linear-gradient(135deg, #ffd6e8 0%, #f3d9ff 45%, #d4ecff 100%);
+    background-attachment: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding: 24px;
+  }
+
+  /* photo background, revealed after the right answer */
+  #photo {
+    position: fixed; inset: 0; z-index: 0;
+    background: url("background.jpg") 52% 32% / cover no-repeat;
+    opacity: 0; transform: scale(1.06);
+    transition: opacity 1.4s ease, transform 6s ease-out;
+  }
+  #photo::after {               /* soft glow so the card stays readable */
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,214,232,0) 45%, rgba(255,214,232,.45) 100%);
+  }
+  body.unlocked #photo { opacity: 1; transform: scale(1); }
+  body.unlocked .floaty { opacity: .45; }
+  body.unlocked { align-items: flex-end; }
+  body.unlocked main {
+    width: min(720px, 100%);
+    background: rgba(255,255,255,.8);
+    padding: 22px 28px 24px;
+    margin-bottom: 1vh;
+  }
+  body.unlocked .ring { font-size: 34px; }
+  body.unlocked main h1 { font-size: clamp(24px, 3.6vw, 36px); margin: 4px 0 18px; }
+  body.unlocked .choice { padding: 14px 24px; min-width: 220px; font-size: 20px; }
+  body.unlocked .choice .emoji { font-size: 30px; margin-bottom: 2px; }
+
+  /* floating hearts */
+  #floaties { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .floaty {
+    position: absolute; bottom: -60px;
+    animation: rise linear infinite;
+    opacity: .7; user-select: none;
+  }
+  @keyframes rise {
+    0%   { transform: translateY(0) translateX(0) rotate(0deg); }
+    50%  { transform: translateY(-55vh) translateX(30px) rotate(15deg); }
+    100% { transform: translateY(-115vh) translateX(-20px) rotate(-10deg); }
+  }
+
+  /* main card */
+  main {
+    position: relative; z-index: 1;
+    width: min(640px, 100%);
+    background: var(--card);
+    backdrop-filter: blur(10px);
+    border-radius: 36px;
+    padding: 48px 36px 40px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(143, 107, 255, .25), 0 0 0 6px rgba(255,255,255,.6);
+    opacity: 0; transform: scale(.92);
+    transition: opacity .6s ease, transform .6s cubic-bezier(.2,1.4,.4,1);
+  }
+  main.show { opacity: 1; transform: scale(1); }
+  main[hidden] { display: none; }
+  .ring { font-size: 56px; display: inline-block; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-10px) rotate(6deg); } }
+  h1 {
+    font-family: "Pacifico", cursive;
+    font-weight: 400;
+    font-size: clamp(28px, 6vw, 44px);
+    line-height: 1.25;
+    margin: 12px 0 8px;
+    background: linear-gradient(90deg, var(--pink), var(--lav), var(--sky));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  main h1 { margin-bottom: 26px; }
+
+  .choices { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+  .choice {
+    font-family: inherit; font-size: 22px; font-weight: 600;
+    color: #fff; border: none; cursor: pointer;
+    padding: 20px 28px; border-radius: 24px; min-width: 230px;
+    box-shadow: 0 8px 0 rgba(0,0,0,.12), 0 14px 30px rgba(0,0,0,.12);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .choice .emoji { display: block; font-size: 40px; margin-bottom: 6px; }
+  @media (hover: hover) {
+    .choice:hover { transform: translateY(-4px) rotate(-1.5deg); }
+    .choice:nth-child(2):hover { transform: translateY(-4px) rotate(1.5deg); }
+  }
+  .choice:active { transform: translateY(4px); box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .choice:focus-visible { outline: 4px solid var(--plum); outline-offset: 4px; }
+  #tripBtn  { background: linear-gradient(135deg, var(--sky), var(--mint)); }
+  #jewelBtn { background: linear-gradient(135deg, var(--pink), var(--gold)); }
+
+  .note:empty { display: none; }
+  .note {
+    margin-top: 16px;
+    font-size: 20px; font-weight: 500;
+  }
+  .note.pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+  #ideas { margin-top: 12px; text-align: left; display: none; }
+  #ideas.has { display: block; }
+  #ideas h2 { font-size: 18px; margin: 0 0 8px; text-align: center; color: var(--lav); }
+  #ideas ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #ideas li {
+    background: #fff; border: 2px dashed var(--mint); border-radius: 999px;
+    padding: 6px 14px; font-size: 16px; max-width: 100%; overflow-wrap: anywhere;
+  }
+
+  /* modals */
+  .overlay {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(74, 37, 69, .35);
+    backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none; transition: opacity .3s ease;
+  }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    width: min(460px, 100%);
+    background: #fff;
+    border-radius: 30px;
+    padding: 34px 28px 28px;
+    text-align: center;
+    box-shadow: 0 24px 70px rgba(74, 37, 69, .35);
+    transform: translateY(20px) scale(.95);
+    transition: transform .35s cubic-bezier(.2,1.4,.4,1);
+  }
+  .overlay.open .modal { transform: none; }
+  .modal .big { font-size: 48px; }
+  .modal h2 { font-size: 26px; line-height: 1.3; margin: 8px 0 20px; }
+  .modal input, .modal textarea {
+    width: 100%; font-family: inherit; font-size: 20px; color: var(--plum);
+    padding: 14px 18px; border-radius: 18px;
+    border: 3px solid #f1d4ff; background: #fff8fc; outline: none;
+    transition: border-color .2s;
+  }
+  .modal textarea { min-height: 110px; resize: vertical; font-size: 18px; }
+  .modal input:focus, .modal textarea:focus { border-color: var(--pink); }
+  .btnrow { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .btn {
+    font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer;
+    border: none; border-radius: 999px; padding: 12px 26px;
+    color: #fff; background: linear-gradient(135deg, var(--pink), var(--lav));
+    box-shadow: 0 5px 0 rgba(0,0,0,.12);
+    transition: transform .12s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .btn.ghost { background: #f4eefe; color: var(--lav); }
+  .hint { min-height: 26px; margin-top: 12px; font-size: 17px; color: var(--pink); font-weight: 500; }
+  .shake { animation: shake .45s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); } 20% { transform: translateX(-12px); }
+    40% { transform: translateX(10px); } 60% { transform: translateX(-8px); } 80% { transform: translateX(6px); }
+  }
+
+  /* bursts */
+  .burst {
+    position: fixed; z-index: 20; pointer-events: none;
+    font-size: 26px; animation: fly 1.4s ease-out forwards;
+  }
+  @keyframes fly {
+    0%   { transform: translate(0,0) scale(.4) rotate(0); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(var(--rot)); opacity: 0; }
+  }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 30;
+    transform: translate(-50%, 120px);
+    background: var(--plum); color: #fff; font-weight: 500;
+    padding: 12px 22px; border-radius: 999px;
+    transition: transform .35s cubic-bezier(.2,1.4,.4,1);
+  }
+  #toast.show { transform: translate(-50%, 0); }
+
+  @media (max-width: 520px) {
+    body { padding: 12px; }
+    body.unlocked main { padding: 16px 14px 16px; border-radius: 26px; }
+    body.unlocked .ring { display: none; }
+    body.unlocked main h1 { font-size: 24px; margin: 0 0 12px; }
+    .choices { flex-wrap: nowrap; gap: 10px; }
+    body.unlocked .choice { min-width: 0; flex: 1; font-size: 16px; padding: 10px 6px; border-radius: 18px; }
+    body.unlocked .choice .emoji { font-size: 26px; }
+    .note { margin-top: 12px; font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .floaty, .ring { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="photo" aria-hidden="true"></div>
+<div id="floaties" aria-hidden="true"></div>
+
+<!-- Gate question -->
+<div class="overlay open" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateQ">
+  <form class="modal" id="gateForm" autocomplete="off">
+    <div class="big">👑</div>
+    <h2 id="gateQ">who's the showtest, cuwetest gowl in the wold?</h2>
+    <input id="gateInput" type="text" placeholder="type hew name…" aria-label="your answer" maxlength="60">
+    <div class="btnrow"><button class="btn" type="submit">that's hew! 💖</button></div>
+    <div class="hint" id="gateHint" aria-live="polite"></div>
+  </form>
+</div>
+
+<!-- The one page -->
+<main id="page" hidden>
+  <div class="ring" aria-hidden="true">💍</div>
+  <h1>what would you like for your engagement?</h1>
+  <div class="choices">
+    <button class="choice" id="tripBtn"><span class="emoji">✈️</span>take a trip!</button>
+    <button class="choice" id="jewelBtn"><span class="emoji">💎</span>get me some jewels!</button>
+  </div>
+  <div class="note" id="note" aria-live="polite"></div>
+  <div id="ideas">
+    <h2>trip ideas so far 🗺️</h2>
+    <ul id="ideaList"></ul>
+  </div>
+</main>
+
+<!-- Trip suggestion popup -->
+<div class="overlay" id="trip" role="dialog" aria-modal="true" aria-labelledby="tripQ">
+  <form class="modal" id="tripForm" autocomplete="off">
+    <div class="big">🌍</div>
+    <h2 id="tripQ">trip location suggestions</h2>
+    <textarea id="tripInput" placeholder="Amalfi Coast? Kyoto? a cozy cabin somewhere snowy?…" aria-label="trip location suggestions" maxlength="1000"></textarea>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="tripCancel">never mind</button>
+      <button class="btn" type="submit">send it! 💌</button>
+    </div>
+    <div class="hint" id="tripHint" aria-live="polite"></div>
+  </form>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+/* ============================================================
+   PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BETWEEN THE QUOTES.
+   (See README.md.) While it's empty, answers are only saved in
+   the visitor's own browser, so you won't see them.
+   ============================================================ */
+const ENDPOINT = "";
+
+const ACCEPTED = ["piper", "pipew"]; // case doesn't matter
+
+// ---------- recording ----------
+const session = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())).slice(0, 8);
+
+function record(question, answer) {
+  const entry = {
+    time: new Date().toISOString(),
+    session,
+    question,
+    answer,
+    ua: navigator.userAgent
+  };
+  try {
+    const log = JSON.parse(localStorage.getItem("piper-answers") || "[]");
+    log.push(entry);
+    localStorage.setItem("piper-answers", JSON.stringify(log));
+  } catch (e) { /* storage unavailable; ignore */ }
+
+  if (!ENDPOINT) {
+    console.warn("ENDPOINT not set: answer kept in this browser only.", entry);
+    return Promise.resolve();
+  }
+  // text/plain + no-cors avoids a CORS preflight, which Apps Script can't answer.
+  return fetch(ENDPOINT, {
+    method: "POST",
+    mode: "no-cors",
+    keepalive: true,
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(entry)
+  }).catch(err => console.error("Could not save answer:", err));
+}
+
+// ---------- cute effects ----------
+const floaties = document.getElementById("floaties");
+const FLOAT_EMOJI = ["💖", "💕", "🌸", "✨", "💗", "🩷", "💜", "⭐"];
+for (let i = 0; i < 22; i++) {
+  const s = document.createElement("span");
+  s.className = "floaty";
+  s.textContent = FLOAT_EMOJI[i % FLOAT_EMOJI.length];
+  s.style.left = Math.random() * 100 + "vw";
+  s.style.fontSize = 16 + Math.random() * 26 + "px";
+  s.style.animationDuration = 9 + Math.random() * 12 + "s";
+  s.style.animationDelay = -Math.random() * 20 + "s";
+  floaties.appendChild(s);
+}
+
+function burst(x, y, emojis, count = 26) {
+  for (let i = 0; i < count; i++) {
+    const b = document.createElement("span");
+    b.className = "burst";
+    b.textContent = emojis[i % emojis.length];
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 120 + Math.random() * 220;
+    b.style.left = x + "px";
+    b.style.top = y + "px";
+    b.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+    b.style.setProperty("--dy", Math.sin(angle) * dist - 60 + "px");
+    b.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 1500);
+  }
+}
+function burstFrom(el, emojis, count) {
+  const r = el.getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2, emojis, count);
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function setNote(msg) {
+  const n = document.getElementById("note");
+  n.textContent = msg;
+  n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop");
+}
+
+// ---------- gate ----------
+const gate = document.getElementById("gate");
+const gateForm = document.getElementById("gateForm");
+const gateInput = document.getElementById("gateInput");
+const gateHint = document.getElementById("gateHint");
+const page = document.getElementById("page");
+const WRONG = [
+  "hmm… twy again 🥺",
+  "nope! think cuwew 💭",
+  "not quite… she's vewy speshul 💅",
+  "hint: stawts with a P 🐾",
+  "P… i… 👀"
+];
+let wrongCount = 0;
+gateInput.focus();
+
+gateForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const raw = gateInput.value.trim();
+  if (!raw) { gateHint.textContent = "you have to type something, silly 😛"; return; }
+
+  if (ACCEPTED.includes(raw.toLowerCase())) {
+    record("who's the showtest, cuwetest gowl in the wold?", raw);
+    gateHint.textContent = "YES!! 🎉";
+    burstFrom(gateForm, ["💖", "✨", "🌸", "💕", "⭐"], 40);
+    setTimeout(() => {
+      gate.classList.remove("open");
+      document.body.classList.add("unlocked");
+      page.hidden = false;
+      requestAnimationFrame(() => page.classList.add("show"));
+      document.getElementById("tripBtn").focus({ preventScroll: true });
+    }, 700);
+  } else {
+    record("who's the showtest, cuwetest gowl in the wold? (wrong guess)", raw);
+    gateHint.textContent = WRONG[Math.min(wrongCount, WRONG.length - 1)];
+    wrongCount++;
+    gateForm.classList.remove("shake"); void gateForm.offsetWidth; gateForm.classList.add("shake");
+    gateInput.select();
+  }
+});
+
+// ---------- choices ----------
+const ENGAGE_Q = "what would you like for your engagement?";
+const tripBtn = document.getElementById("tripBtn");
+const jewelBtn = document.getElementById("jewelBtn");
+const trip = document.getElementById("trip");
+const tripForm = document.getElementById("tripForm");
+const tripInput = document.getElementById("tripInput");
+const tripHint = document.getElementById("tripHint");
+
+function openTrip() {
+  tripHint.textContent = "";
+  tripInput.value = "";
+  trip.classList.add("open");
+  setTimeout(() => tripInput.focus(), 50);
+}
+function closeTrip() {
+  trip.classList.remove("open");
+  tripBtn.focus({ preventScroll: true });
+}
+
+tripBtn.addEventListener("click", () => {
+  record(ENGAGE_Q, "take a trip!");
+  burstFrom(tripBtn, ["✈️", "🌍", "🏝️", "🗺️", "☀️"], 18);
+  setTimeout(openTrip, 350);
+});
+
+jewelBtn.addEventListener("click", () => {
+  record(ENGAGE_Q, "get me some jewels!");
+  burstFrom(jewelBtn, ["💎", "✨", "💍", "👑", "💖"], 36);
+  setNote("noted!! 💎 sparkly things awe on the way ✨");
+  toast("answer saved! 💖");
+});
+
+document.getElementById("tripCancel").addEventListener("click", closeTrip);
+trip.addEventListener("click", e => { if (e.target === trip) closeTrip(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && trip.classList.contains("open")) closeTrip();
+});
+
+tripForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const idea = tripInput.value.trim();
+  if (!idea) { tripHint.textContent = "whewe to?? type a place! 🗺️"; return; }
+  record("trip location suggestions", idea);
+
+  const li = document.createElement("li");
+  li.textContent = "📍 " + idea;   // textContent: never treated as HTML
+  document.getElementById("ideaList").appendChild(li);
+  document.getElementById("ideas").classList.add("has");
+
+  burstFrom(tripForm, ["💌", "✈️", "🌴", "✨"], 24);
+  closeTrip();
+  setNote("ooh good one! ✈️ tap again to add mowe");
+  toast("trip idea saved! 🌍");
+});
+</script>
+</body>
+</html>
